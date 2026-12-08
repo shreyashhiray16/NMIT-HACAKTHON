@@ -1,0 +1,128 @@
+@import "@radix-ui/colors/slate.css";
+@import "@radix-ui/colors/slate-dark.css";
+@import "@radix-ui/colors/indigo.css";
+@import "@radix-ui/colors/indigo-dark.css";
+@import "@radix-ui/colors/amber.css";
+@import "@radix-ui/colors/amber-dark.css";
+@import "@radix-ui/colors/jade.css";
+@import "@radix-ui/colors/jade-dark.css";
+@import "@radix-ui/colors/red.css";
+@import "@radix-ui/colors/red-dark.css";
+@import "@radix-ui/colors/sky.css";
+@import "@radix-ui/colors/sky-dark.css";
+@import "tailwindcss";
+
+:root {
+  --header-height: 72px;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radix semantic surface mapping */
+  --app-bg: var(--slate-2);
+  --card-bg: #ffffff;
+  --subtle-bg: var(--slate-3);
+  --border-subtle: var(--slate-6);
+  --border-strong: var(--slate-7);
+  --text-primary: var(--slate-12);
+  --text-secondary: var(--slate-11);
+}
+
+.dark {
+  --app-bg: var(--slate-1);
+  --card-bg: var(--slate-2);
+  --subtle-bg: var(--slate-3);
+  --border-subtle: var(--slate-6);
+  --border-strong: var(--slate-7);
+  --text-primary: var(--slate-12);
+  --text-secondary: var(--slate-11);
+}
+
+html {
+  scroll-padding-top: var(--header-height);
+}
+
+body {
+  background-color: var(--app-bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-sans);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.font-mono-metric {
+  font-family: var(--font-mono);
+}
+
+button,
+a,
+select,
+input[type="checkbox"],
+input[type="range"],
+label:has(input[type="checkbox"]),
+label:has(input[type="file"]) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--indigo-8);
+  outline-offset: 2px;
+}
+
+.surface-card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.surface-subtle {
+  background-color: var(--subtle-bg);
+  border: 1px solid var(--border-subtle);
+}
+
+.radix-btn-primary {
+  background-color: var(--indigo-9);
+  color: #ffffff;
+}
+.radix-btn-primary:hover:not(:disabled) {
+  background-color: var(--indigo-10);
+}
+
+.radix-btn-secondary {
+  background-color: var(--card-bg);
+  border: 1px solid var(--slate-6);
+  color: var(--slate-12);
+}
+.radix-btn-secondary:hover:not(:disabled) {
+  background-color: var(--slate-3);
+  border-color: var(--slate-7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}
