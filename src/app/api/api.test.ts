@@ -289,5 +289,14 @@ describe("API Route Integration", () => {
     expect(checkRateLimit("test-bucket", 2, 60_000).allowed).toBe(true);
     expect(checkRateLimit("test-bucket", 2, 60_000).allowed).toBe(true);
     expect(checkRateLimit("test-bucket", 2, 60_000).allowed).toBe(false);
+
+    const badJsonRes = await analyzePost(
+      new Request("http://localhost/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{not-valid-json",
+      })
+    );
+    expect(badJsonRes.status).toBe(400);
   });
 });

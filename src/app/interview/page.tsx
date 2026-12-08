@@ -43,6 +43,9 @@ export default function MockInterviewPage() {
   const errorAlertRef = useRef<HTMLDivElement>(null);
   const syncedRoleRef = useRef(false);
 
+  const askedQuestionIdsRef = useRef(askedQuestionIds);
+  askedQuestionIdsRef.current = askedQuestionIds;
+
   useEffect(() => {
     if (hydrated && !syncedRoleRef.current) {
       syncedRoleRef.current = true;
@@ -81,14 +84,13 @@ export default function MockInterviewPage() {
         setLoadingQ(false);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [roleId, questionType, difficulty]
+    [roleId, questionType, difficulty, recordAskedQuestion]
   );
 
   useEffect(() => {
     if (!hydrated) return;
-    void loadQuestion(askedQuestionIds, askedQuestionIds.length === 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const currentAsked = askedQuestionIdsRef.current;
+    void loadQuestion(currentAsked, currentAsked.length === 0);
   }, [hydrated, loadQuestion]);
 
   const wordCount = answerText.trim() ? answerText.trim().split(/\s+/).length : 0;

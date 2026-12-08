@@ -3,11 +3,13 @@ import { SKILL_MAP } from "../data/skills";
 import type {
   ReadinessResult,
   RoadmapDay,
+  RoadmapDayPhase,
   RoadmapResult,
   RoadmapTask,
   RoadmapWeek,
   RoleBenchmark,
   RoleId,
+  SkillNode,
   SkillResource,
 } from "../types";
 
@@ -301,77 +303,17 @@ function buildFifteenDayPlan(params: {
     );
 
     for (let subDay = 1; subDay <= span; subDay += 1) {
-      const dayNumber = days.length + 1;
-      const daySuffix = span > 1 ? ` (Part ${subDay}/${span})` : "";
-
-      if (span === 1) {
-        days.push({
-          dayNumber,
-          phase:
-            candidate.actionType === "verify_with_project"
-              ? "Integration & Proof"
-              : "Core Implementation",
-          focusSkillId: skill.id,
-          skillName: skill.name,
-          title: `${skill.name}: Learn & Implement`,
-          actionSteps: [
-            `Review ${skill.name} docs and watch the paired YouTube concept tutorial.`,
-            `Implement the core ${skill.name} workflow in your target codebase.`,
-            `Ship deliverable: ${skill.deliverable}`,
-          ],
-          implementationGoal: skill.deliverable,
-          estimatedHours: dailyHours,
-          resources: skill.resources,
-        });
-      } else if (subDay === 1) {
-        days.push({
-          dayNumber,
-          phase: "Foundation & Concepts",
-          focusSkillId: skill.id,
-          skillName: skill.name,
-          title: `${skill.name}: Concepts & Setup${daySuffix}`,
-          actionSteps: [
-            `Watch the ${skill.name} YouTube tutorial and map key mental models from official docs.`,
-            `Set up a clean sandbox/branch${prereqNames ? ` building on ${prereqNames}` : ""}.`,
-            `Implement a minimal working prototype verifying core ${skill.name} APIs.`,
-          ],
-          implementationGoal: `Runnable ${skill.name} starter module with core pattern verified.`,
-          estimatedHours: dailyHours,
-          resources: skill.resources,
-        });
-      } else if (subDay < span) {
-        days.push({
-          dayNumber,
-          phase: "Core Implementation",
-          focusSkillId: skill.id,
-          skillName: skill.name,
-          title: `${skill.name}: Core Feature Build${daySuffix}`,
-          actionSteps: [
-            `Implement production-style ${skill.name} logic, validation, and edge-case handling.`,
-            `Complete practice drills / coding exercises linked below.`,
-            `Add clear code comments and incremental Git commits documenting trade-offs.`,
-          ],
-          implementationGoal: `Working ${skill.name} feature implementation covering edge cases.`,
-          estimatedHours: dailyHours,
-          resources: skill.resources,
-        });
-      } else {
-        days.push({
-          dayNumber,
-          phase: "Integration & Proof",
-          focusSkillId: skill.id,
-          skillName: skill.name,
-          title: `${skill.name}: Deliverable & Proof${daySuffix}`,
-          actionSteps: [
-            `Complete final deliverable: ${skill.deliverable}`,
-            `Verify output with automated tests or reproducible benchmark logs.`,
-            `Draft 1 quantified engineering bullet for your resume Projects section.`,
-          ],
-          implementationGoal: skill.deliverable,
-          estimatedHours: dailyHours,
-          resources: skill.resources,
-        });
-      }
+      days.push(
+        createSkillDayCard({
+          dayNumber: days.length + 1,
+          subDay,
+          span,
+          skill,
+          actionType: candidate.actionType,
+          prereqNames,
+          dailyHours,
+        })
+      );
     }
   }
 
@@ -446,4 +388,89 @@ function buildFifteenDayPlan(params: {
   });
 
   return days;
+}
+
+function createSkillDayCard(params: {
+  dayNumber: number;
+  subDay: number;
+  span: number;
+  skill: SkillNode;
+  actionType: "learn_and_build" | "verify_with_project";
+  prereqNames: string;
+  dailyHours: number;
+}): RoadmapDay {
+  const { dayNumber, subDay, span, skill, actionType, prereqNames, dailyHours } = params;
+  const daySuffix = span > 1 ? ` (Part ${subDay}/${span})` : "";
+
+  if (span === 1) {
+    const phase: RoadmapDayPhase =
+      actionType === "verify_with_project" ? "Integration & Proof" : "Core Implementation";
+    return {
+      dayNumber,
+      phase,
+      focusSkillId: skill.id,
+      skillName: skill.name,
+      title: `${skill.name}: Learn & Implement`,
+      actionSteps: [
+        `Review ${skill.name} docs and watch the paired YouTube concept tutorial.`,
+        `Implement the core ${skill.name} workflow in your target codebase.`,
+        `Ship deliverable: ${skill.deliverable}`,
+      ],
+      implementationGoal: skill.deliverable,
+      estimatedHours: dailyHours,
+      resources: skill.resources,
+    };
+  }
+
+  if (subDay === 1) {
+    return {
+      dayNumber,
+      phase: "Foundation & Concepts",
+      focusSkillId: skill.id,
+      skillName: skill.name,
+      title: `${skill.name}: Concepts & Setup${daySuffix}`,
+      actionSteps: [
+        `Watch the ${skill.name} YouTube tutorial and map key mental models from official docs.`,
+        `Set up a clean sandbox/branch${prereqNames ? ` building on ${prereqNames}` : ""}.`,
+        `Implement a minimal working prototype verifying core ${skill.name} APIs.`,
+      ],
+      implementationGoal: `Runnable ${skill.name} starter module with core pattern verified.`,
+      estimatedHours: dailyHours,
+      resources: skill.resources,
+    };
+  }
+
+  if (subDay < span) {
+    return {
+      dayNumber,
+      phase: "Core Implementation",
+      focusSkillId: skill.id,
+      skillName: skill.name,
+      title: `${skill.name}: Core Feature Build${daySuffix}`,
+      actionSteps: [
+        `Implement production-style ${skill.name} logic, validation, and edge-case handling.`,
+        `Complete practice drills / coding exercises linked below.`,
+        `Add clear code comments and incremental Git commits documenting trade-offs.`,
+      ],
+      implementationGoal: `Working ${skill.name} feature implementation covering edge cases.`,
+      estimatedHours: dailyHours,
+      resources: skill.resources,
+    };
+  }
+
+  return {
+    dayNumber,
+    phase: "Integration & Proof",
+    focusSkillId: skill.id,
+    skillName: skill.name,
+    title: `${skill.name}: Deliverable & Proof${daySuffix}`,
+    actionSteps: [
+      `Complete final deliverable: ${skill.deliverable}`,
+      `Verify output with automated tests or reproducible benchmark logs.`,
+      `Draft 1 quantified engineering bullet for your resume Projects section.`,
+    ],
+    implementationGoal: skill.deliverable,
+    estimatedHours: dailyHours,
+    resources: skill.resources,
+  };
 }

@@ -2,7 +2,6 @@
 
 import {
   AlertTriangle,
-  ArrowRight,
   BookmarkCheck,
   CheckCircle2,
   Clock,
@@ -11,16 +10,16 @@ import {
   Printer,
   Sparkles,
   XCircle,
-  Zap,
 } from "lucide-react";
-import Link from "next/link";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HorizontalBarList, ReadinessGauge } from "@/components/Charts";
+import { DriveMatchListCard } from "@/components/student/DriveMatchListCard";
+import { WhatIfSimulatorCard } from "@/components/student/WhatIfSimulatorCard";
 import { useStudentContext } from "@/components/StudentContext";
 import { BRANCH_OPTIONS } from "@/lib/data/constants";
 import { ROLE_LIST } from "@/lib/data/roles";
 import { simulateWhatIfScore } from "@/lib/engine/readinessScorer";
-import type { RoleId, StudentDriveMatch } from "@/lib/types";
+import type { RoleId, StudentProfileInput } from "@/lib/types";
 
 export default function StudentWorkspacePage() {
   const {
@@ -47,43 +46,50 @@ export default function StudentWorkspacePage() {
     setPresetSeq((n) => n + 1);
   };
 
-  const showError = (msg: string) => {
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
+
+  const showError = useCallback((msg: string) => {
     setErrorMsg(msg);
     setTimeout(() => errorBannerRef.current?.focus(), 20);
-  };
+  }, []);
 
-  const runAnalysis = async (saveToCohort = false) => {
-    setAnalyzing(true);
-    setErrorMsg(null);
-    setSavedNotice(null);
-    try {
-      const res = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...profile, saveToCohort }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showError(data.error || "Analysis failed. Please check your profile inputs.");
-        return;
+  const executeAnalysis = useCallback(
+    async (saveToCohort: boolean, targetProfile: StudentProfileInput) => {
+      setAnalyzing(true);
+      setErrorMsg(null);
+      setSavedNotice(null);
+      try {
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...targetProfile, saveToCohort }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || "Analysis failed. Please check your profile inputs.");
+          return;
+        }
+        setReadiness(data.readiness);
+        setDriveMatches(data.driveMatches ?? []);
+        setSimulatedSkillIds([]);
+        if (saveToCohort) {
+          setSavedNotice("Saved to SQLite cohort! Visible immediately in TPO Command Center.");
+        }
+      } catch {
+        showError("Network error while analyzing profile.");
+      } finally {
+        setAnalyzing(false);
       }
-      setReadiness(data.readiness);
-      setDriveMatches(data.driveMatches ?? []);
-      setSimulatedSkillIds([]);
-      if (saveToCohort) {
-        setSavedNotice("Saved to SQLite cohort! Visible immediately in TPO Command Center.");
-      }
-    } catch {
-      showError("Network error while analyzing profile.");
-    } finally {
-      setAnalyzing(false);
-    }
-  };
+    },
+    [setDriveMatches, setReadiness, showError]
+  );
+
+  const runAnalysis = (saveToCohort = false) => executeAnalysis(saveToCohort, profileRef.current);
 
   useEffect(() => {
-    void runAnalysis(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile.id, profile.targetRole, presetSeq]);
+    void executeAnalysis(false, profileRef.current);
+  }, [profile.id, profile.targetRole, presetSeq, executeAnalysis]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -480,73 +486,12 @@ export default function StudentWorkspacePage() {
                 </div>
               </div>
 
-              <div className="surface-card rounded-2xl p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Zap className="h-4 w-4 text-[var(--amber-9)]" aria-hidden="true" />
-                    <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--slate-12)]">
-                      Interactive What-If Skill Simulator &amp; High-ROI Gaps
-                    </h3>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {simulatedSkillIds.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => void handleApplySimulated()}
-                        className="radix-btn-primary rounded-lg px-2.5 py-1 text-xs font-semibold"
-                      >
-                        Apply {simulatedSkillIds.length} to Profile
-                      </button>
-                    )}
-                    <Link
-                      href="/roadmap"
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[var(--indigo-11)] hover:underline"
-                    >
-                      <span>Generate Adaptive Sprint Plan</span>
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                  </div>
-                </div>
-                <p className="mt-1 text-xs text-[var(--slate-11)]">
-                  Toggle skills below to preview live score gains when verified through projects:
-                </p>
-
-                <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-                  {(readiness?.highImpactGaps ?? []).slice(0, 6).map((gap) => {
-                    const checked = simulatedSkillIds.includes(gap.skillId);
-                    return (
-                      <label
-                        key={gap.skillId}
-                        className={`flex items-center justify-between rounded-xl border p-3 text-sm transition-colors duration-150 ${
-                          checked
-                            ? "border-[var(--indigo-7)] bg-[var(--indigo-3)]"
-                            : "border-[var(--slate-6)] hover:border-[var(--slate-7)] hover:bg-[var(--slate-3)]"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleSimulatedSkill(gap.skillId)}
-                            className="h-4 w-4 rounded accent-[var(--indigo-9)]"
-                          />
-                          <div>
-                            <div className="font-semibold text-[var(--slate-12)]">
-                              {gap.skillName}
-                            </div>
-                            <div className="font-mono-metric text-[11px] text-[var(--slate-11)]">
-                              {gap.currentMatch === 0.5 ? "Listed only" : "Missing"} • ~{gap.estimatedHours}h
-                            </div>
-                          </div>
-                        </div>
-                        <span className="font-mono-metric rounded border border-[var(--amber-6)] bg-[var(--amber-3)] px-2 py-0.5 text-xs font-bold tabular-nums text-[var(--amber-11)]">
-                          +{gap.potentialScoreGain} pts
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
+              <WhatIfSimulatorCard
+                gaps={readiness?.highImpactGaps ?? []}
+                simulatedSkillIds={simulatedSkillIds}
+                onToggleSkill={toggleSimulatedSkill}
+                onApplySimulated={() => void handleApplySimulated()}
+              />
 
               <div className="grid gap-5 md:grid-cols-2">
                 <div className="surface-card rounded-2xl p-5">
@@ -602,51 +547,7 @@ export default function StudentWorkspacePage() {
                 </div>
               </div>
 
-              <div className="surface-card rounded-2xl p-5">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--slate-12)]">
-                  Matched Campus Placement Drives
-                </h3>
-                <div className="mt-3 divide-y divide-[var(--slate-6)]">
-                  {driveMatches.map((m: StudentDriveMatch) => (
-                    <div
-                      key={m.driveId}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg px-2 py-3 text-sm transition-colors hover:bg-[var(--slate-3)]"
-                    >
-                      <div>
-                        <div className="font-bold text-[var(--slate-12)]">
-                          {m.companyName} — {m.roleTitle}
-                        </div>
-                        <div className="font-mono-metric text-xs tabular-nums text-[var(--slate-11)]">
-                          {m.packageLpa} LPA • Role Readiness {m.studentReadiness}/{m.requiredReadiness}
-                        </div>
-                        {m.ineligibleReasons.length > 0 && (
-                          <div className="mt-1 text-xs font-medium text-[var(--red-11)]">
-                            Gate: {m.ineligibleReasons.join("; ")}
-                          </div>
-                        )}
-                        {m.status === "NEAR_READY" && m.bridgeSkills.length > 0 && (
-                          <div className="mt-1 text-xs font-medium text-[var(--indigo-11)]">
-                            Bridge with: {m.bridgeSkills.map((b) => b.skillName).join(", ")}
-                          </div>
-                        )}
-                      </div>
-                      <span
-                        className={`font-mono-metric shrink-0 rounded-full border px-3 py-1 text-[11px] font-bold ${
-                          m.status === "READY"
-                            ? "border-[var(--jade-6)] bg-[var(--jade-3)] text-[var(--jade-11)]"
-                            : m.status === "NEAR_READY"
-                              ? "border-[var(--indigo-6)] bg-[var(--indigo-3)] text-[var(--indigo-11)]"
-                              : m.status === "UPSKILL_NEEDED"
-                                ? "border-[var(--amber-6)] bg-[var(--amber-3)] text-[var(--amber-11)]"
-                                : "border-[var(--red-6)] bg-[var(--red-3)] text-[var(--red-11)]"
-                        }`}
-                      >
-                        {m.status.replace("_", " ")}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <DriveMatchListCard driveMatches={driveMatches} />
             </>
           ) : (
             <div className="surface-card flex h-64 items-center justify-center rounded-2xl">

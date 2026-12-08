@@ -5,6 +5,7 @@ export default function buildNextConfig(phase: string): NextConfig {
   return {
     distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
     poweredByHeader: false,
+    images: { unoptimized: true },
     serverExternalPackages: ["@libsql/client", "unpdf"],
     async headers() {
       return [

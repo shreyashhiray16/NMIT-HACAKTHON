@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { SAMPLE_STUDENT_PRESETS } from "@/lib/data/seedCohort";
 import type {
   InterviewEvaluationResult,
@@ -126,13 +126,13 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     setProfile((p) => ({ ...p, mockInterviewAvg: avg }));
   };
 
-  const recordAskedQuestion = (questionId: string) => {
+  const recordAskedQuestion = useCallback((questionId: string) => {
     setAskedQuestionIds((prev) =>
       prev.includes(questionId) ? prev : [...prev, questionId].slice(-100)
     );
-  };
+  }, []);
 
-  const resetAskedQuestions = () => setAskedQuestionIds([]);
+  const resetAskedQuestions = useCallback(() => setAskedQuestionIds([]), []);
 
   const loadPreset = (presetKey: keyof typeof SAMPLE_STUDENT_PRESETS) => {
     const preset = SAMPLE_STUDENT_PRESETS[presetKey];

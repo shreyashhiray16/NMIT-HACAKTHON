@@ -9,6 +9,7 @@ import StudentWorkspacePage from "@/app/student/page";
 import TpoCommandCenterPage from "@/app/tpo/page";
 import { HorizontalBarList, ReadinessGauge, TrajectoryLineChart } from "./Charts";
 import { StudentProvider } from "./StudentContext";
+import { sanitizeCsvCell } from "@/lib/ui/badges";
 
 describe("UI Components SSR Rendering", () => {
   it("renders ReadinessGauge with accessible ARIA score label", () => {
@@ -80,5 +81,17 @@ describe("UI Components SSR Rendering", () => {
     expect(tpoHtml).toContain("Add Drive");
     expect(tpoHtml).toContain("Shortlist CSV");
     expect(tpoHtml).toContain("Cohort CSV");
+  });
+
+  it("handles zero-max bar charts and neutralizes CSV formula prefixes safely", () => {
+    const zeroHtml = renderToStaticMarkup(
+      React.createElement(HorizontalBarList, {
+        items: [{ label: "Empty Cohort", value: 0, max: 0 }],
+      })
+    );
+    expect(zeroHtml).toContain("width:0%");
+
+    expect(sanitizeCsvCell("=CMD('calc')")).toBe(`"'=CMD('calc')"`);
+    expect(sanitizeCsvCell("Diya \"Dev\" Nair")).toBe(`"Diya ""Dev"" Nair"`);
   });
 });

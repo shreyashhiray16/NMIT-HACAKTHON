@@ -178,9 +178,14 @@ export function TrajectoryLineChart({
           return (
             <g
               key={c.label}
+              tabIndex={0}
+              role="button"
+              aria-label={`${c.label}: projected score ${c.score} out of 100`}
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}
-              className="cursor-pointer"
+              onFocus={() => setHoveredIdx(idx)}
+              onBlur={() => setHoveredIdx(null)}
+              className="cursor-pointer outline-none"
             >
               <circle
                 cx={c.x}

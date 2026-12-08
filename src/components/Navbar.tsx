@@ -12,6 +12,7 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -47,13 +48,13 @@ export function Navbar() {
             className="flex items-center gap-2.5 rounded-lg font-bold tracking-tight transition-opacity hover:opacity-90"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--slate-6)] bg-black shadow-xs">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src="/nmit-logo.png"
                 alt="NMIT CampusPulse AI Logo"
                 width={40}
                 height={40}
                 className="h-full w-full object-cover"
+                priority
               />
             </span>
             <div className="flex items-baseline gap-1.5">
@@ -160,6 +161,7 @@ export function Navbar() {
               </div>
               <button
                 type="button"
+                autoFocus
                 onClick={() => setShowFormula(false)}
                 className="rounded-lg p-1.5 text-[var(--slate-11)] transition-colors hover:bg-[var(--slate-3)] hover:text-[var(--slate-12)]"
                 aria-label="Close scoring logic dialog"

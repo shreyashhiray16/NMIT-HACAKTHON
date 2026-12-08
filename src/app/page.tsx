@@ -13,6 +13,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useStudentContext } from "@/components/StudentContext";
@@ -36,13 +37,13 @@ export default function HomePage() {
           <div className="space-y-5 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-3">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--slate-6)] bg-black shadow-xs">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src="/nmit-logo.png"
                   alt="Nutan Maharashtra Institute of Engineering & Technology Crest"
                   width={48}
                   height={48}
                   className="h-full w-full object-cover"
+                  priority
                 />
               </span>
               <div className="inline-flex items-center gap-2 rounded-full border border-[var(--indigo-6)] bg-[var(--indigo-3)] px-3 py-1 text-xs font-semibold text-[var(--indigo-11)]">

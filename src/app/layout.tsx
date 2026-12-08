@@ -32,9 +32,17 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen antialiased">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--indigo-9)] focus:px-3 focus:py-2 focus:text-xs focus:font-bold focus:text-white"
+        >
+          Skip to main content
+        </a>
         <StudentProvider>
           <Navbar />
-          <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">{children}</main>
+          <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-6 outline-none sm:px-6 lg:py-8">
+            {children}
+          </main>
         </StudentProvider>
       </body>
     </html>
