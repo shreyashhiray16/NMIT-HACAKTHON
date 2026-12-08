@@ -2,10 +2,14 @@ import { NextResponse } from "next/server";
 import { listCohortStudents, listPlacementDrives } from "@/lib/db/repository";
 import { evaluateStudentReadiness } from "@/lib/engine/readinessScorer";
 import { computeTpoOverview, matchStudentToDrive } from "@/lib/engine/tpoAnalytics";
+import { requireTpoAdmin } from "@/lib/api/tpoAuth";
 
 export const runtime = "nodejs";
 
 export async function GET(req: Request) {
+  const authError = requireTpoAdmin(req);
+  if (authError) return authError;
+
   try {
     const { searchParams } = new URL(req.url);
     const branch = searchParams.get("branch") || "ALL";
@@ -40,10 +44,13 @@ export async function GET(req: Request) {
       }
     }
 
-    return NextResponse.json({
-      overview,
-      selectedDriveMatches,
-    });
+    return NextResponse.json(
+      {
+        overview,
+        selectedDriveMatches,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch {
     return NextResponse.json({ error: "Failed to load TPO analytics overview." }, { status: 500 });
   }

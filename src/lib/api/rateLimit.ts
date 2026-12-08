@@ -15,9 +15,9 @@ function getBuckets(): Map<string, Bucket> {
 }
 
 export function extractClientKey(req: Request, scope: string): string {
-  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const realIp = req.headers.get("x-real-ip")?.trim();
-  return `${scope}:${forwarded || realIp || "local"}`;
+  // Use only the platform-normalized address; arbitrary X-Forwarded-For chains are client-controlled.
+  const platformIp = req.headers.get("x-real-ip")?.trim();
+  return `${scope}:${platformIp || "local"}`;
 }
 
 const MAX_TRACKED_KEYS = 2000;

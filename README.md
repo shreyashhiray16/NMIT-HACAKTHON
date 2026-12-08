@@ -57,7 +57,7 @@ $$R_{\text{total}} = 0.45\,S + 0.25\,P + 0.15\,A + 0.15\,I$$
 | **Styling & Charts** | Tailwind CSS v4, `@radix-ui/colors`, Lucide Icons, Custom SVG Charts | Accessible 12-step Radix light/dark scales, dark-mode FOUC guard, print-ready UI |
 | **Validation & Parsing** | Zod, `unpdf`, sliding-window rate limiter | Strict schema validation, magic-byte PDF verification (`%PDF-`), abuse throttling |
 | **Persistence** | SQLite (`@libsql/client` local `.data/campuspulse.db` / Vercel `/tmp/campuspulse.db`) + optional Turso | Normalized SQLite tables (`student_profiles`, `placement_drives`, `interview_attempts`, `readiness_analyses`) with WAL & atomic batch seeding |
-| **AI Hybrid Layer** | 108-Question Bank + Deterministic Rubric + Optional Gemini (`gemini-3.5-flash-lite`) / OpenAI | 6s timeout + fenced-JSON recovery + automatic deterministic fallback |
+| **AI Hybrid Layer** | 108-Question Bank + Deterministic Rubric + Optional Gemini (`gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.0-flash`) / OpenAI | 6s timeout + fenced-JSON recovery + automatic deterministic fallback |
 | **Testing** | Vitest | Unit, API integration, SQLite CRUD, rate-limit, and SSR component verification |
 
 ---
@@ -86,6 +86,7 @@ src/
 
 - **Resume Format Assumption**: PDF uploads must contain selectable text (not scanned images); `.txt`/`.md` and direct text paste are supported as universal fallbacks.
 - **Fairness & Bias Mitigation**: Personal identifiers (name, email, college tier, demographics) are never factored into readiness scoring; every score point is auditable via the in-app **Scoring Logic** drawer.
+- **TPO Data Protection**: Production TPO APIs require an admin session backed by `TPO_ADMIN_PASSWORD`. Without a configured password, the production TPO dashboard and APIs fail closed. Local development without the password uses the demo bypass. Student profile submission creates a new cohort record and cannot overwrite a record by supplying its ID. Do not use real student data without institutional approval and an appropriate privacy notice.
 - **Zero-Key Operation**: If `TURSO_DATABASE_URL`, `GEMINI_API_KEY`, or `OPENAI_API_KEY` are omitted, the platform runs deterministically using its built-in 108-question rubric bank, local SQLite persistence, and seeded 16-student / 5-drive campus dataset.
 
 ---
@@ -109,4 +110,4 @@ npm run lint && npm run build
 npm run dev
 ```
 
-Deploy directly to **Vercel** from the single `main` branch (no required environment variables for full core functionality; add `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, or `GEMINI_API_KEY` in Vercel project settings for persistent cloud DB / LLM critique).
+Deploy directly to **Vercel** from the single `main` branch. Before enabling the production TPO dashboard, set `TPO_ADMIN_PASSWORD` to a unique secret of at least 24 characters in deployment settings. Keep it out of source control and share it with authorized judges separately. On other hosting providers, configure the trusted reverse proxy to overwrite `x-real-ip`; do not pass through a client-supplied value. Add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` for durable cloud database persistence; without Turso, Vercel's `/tmp` SQLite database is ephemeral. `GEMINI_API_KEY` and `OPENAI_API_KEY` are optional and enable enhanced interview feedback.

@@ -16,6 +16,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useDialogFocus } from "@/lib/ui/useDialogFocus";
 import { useStudentContext } from "./StudentContext";
 
 const NAV_ITEMS = [
@@ -29,6 +30,7 @@ export function Navbar() {
   const pathname = usePathname();
   const { darkMode, toggleDarkMode } = useStudentContext();
   const [showFormula, setShowFormula] = useState(false);
+  const formulaDialogRef = useDialogFocus<HTMLDivElement>(showFormula);
 
   useEffect(() => {
     if (!showFormula) return;
@@ -141,10 +143,12 @@ export function Navbar() {
 
       {showFormula && (
         <div
+          ref={formulaDialogRef}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="scoring-modal-title"
+          tabIndex={-1}
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowFormula(false);
           }}

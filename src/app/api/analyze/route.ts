@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { parseJsonBody } from "@/lib/api/parseJson";
 import { StudentProfileBaseSchema } from "@/lib/api/schemas";
+import { checkRateLimit, extractClientKey } from "@/lib/api/rateLimit";
 import {
   listPlacementDrives,
   saveReadinessAnalysis,
@@ -31,6 +32,16 @@ export async function POST(req: Request) {
     }
 
     const { saveToCohort, id, email, manualSkillIds, ...rest } = parsed.data;
+    if (saveToCohort) {
+      const rate = checkRateLimit(extractClientKey(req, "cohort-intake"), 5, 10 * 60_000);
+      if (!rate.allowed) {
+        return NextResponse.json(
+          { error: "Too many cohort submissions. Please wait and try again." },
+          { status: 429, headers: { "Retry-After": "600" } }
+        );
+      }
+    }
+
     const profile = {
       ...rest,
       id: id ?? undefined,
@@ -44,9 +55,10 @@ export async function POST(req: Request) {
 
     let savedProfile = null;
     if (saveToCohort) {
-      savedProfile = await upsertCohortStudent(profile);
+      // Public cohort submissions may create a profile, but must never overwrite an existing ID.
+      savedProfile = await upsertCohortStudent({ ...profile, id: undefined });
+      await saveReadinessAnalysis(savedProfile.id || profile.name, readiness);
     }
-    await saveReadinessAnalysis(savedProfile?.id || profile.id || profile.name, readiness);
 
     return NextResponse.json({
       readiness,

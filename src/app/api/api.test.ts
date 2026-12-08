@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { extractJsonFromLlmText } from "@/lib/ai/llmAdapter";
-import { checkRateLimit } from "@/lib/api/rateLimit";
+import { checkRateLimit, extractClientKey } from "@/lib/api/rateLimit";
+import { requireTpoAdmin } from "@/lib/api/tpoAuth";
 import { POST as analyzePost } from "./analyze/route";
 import { GET as healthGet } from "./health/route";
 import { GET as interviewGet, POST as interviewPost } from "./interview/route";
@@ -12,6 +13,7 @@ import {
   POST as tpoDrivesPost,
 } from "./tpo/drives/route";
 import { GET as tpoOverviewGet } from "./tpo/overview/route";
+import { POST as tpoAuthPost } from "./tpo/auth/route";
 import {
   DELETE as tpoStudentsDelete,
   POST as tpoStudentsPost,
@@ -23,6 +25,7 @@ describe("API Route Integration", () => {
     delete process.env.GEMINI_API_KEY;
     delete process.env.OPENAI_API_KEY;
     delete process.env.TURSO_DATABASE_URL;
+    delete process.env.TPO_ADMIN_PASSWORD;
   });
   it("GET /api/health reports operational status", async () => {
     const res = await healthGet();
@@ -62,6 +65,32 @@ describe("API Route Integration", () => {
     });
     const res = await analyzePost(req);
     expect(res.status).toBe(400);
+  });
+
+  it("creates a fresh cohort record instead of allowing a submitted ID to overwrite one", async () => {
+    const res = await analyzePost(
+      new Request("http://localhost/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: "client-selected-existing-id",
+          name: "New Cohort Candidate",
+          branch: "CSE",
+          semester: 7,
+          cgpa: 8.1,
+          activeBacklogs: 0,
+          targetRole: "sde",
+          dsaLevel: 3,
+          resumeText: "SKILLS\nJava, SQL",
+          saveToCohort: true,
+        }),
+      })
+    );
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.savedProfile.id).not.toBe("client-selected-existing-id");
+    expect(body.savedProfile.id).toMatch(/^stu-/);
   });
 
   it("POST /api/parse-resume rejects invalid PDF signatures cleanly", async () => {
@@ -129,6 +158,104 @@ describe("API Route Integration", () => {
     const body = await res.json();
     expect(body.overview.totalStudents).toBeGreaterThan(10);
     expect(body.selectedDriveMatches.length).toBe(body.overview.totalStudents);
+  });
+
+  it("protects TPO data with a signed admin session when configured", async () => {
+    const previousPassword = process.env.TPO_ADMIN_PASSWORD;
+    const adminPassword = "test-only-admin-secret-with-32-chars";
+    process.env.TPO_ADMIN_PASSWORD = adminPassword;
+
+    try {
+      const request = new Request("http://localhost/api/tpo/overview");
+      expect((await tpoOverviewGet(request)).status).toBe(401);
+      expect(
+        (
+          await tpoDrivesPost(
+            new Request("http://localhost/api/tpo/drives", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({}),
+            })
+          )
+        ).status
+      ).toBe(401);
+
+      const invalidLogin = await tpoAuthPost(
+        new Request("http://localhost/api/tpo/auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: "wrong-password" }),
+        })
+      );
+      expect(invalidLogin.status).toBe(401);
+
+      const login = await tpoAuthPost(
+        new Request("http://localhost/api/tpo/auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: adminPassword }),
+        })
+      );
+      expect(login.status).toBe(200);
+      const cookie = login.headers.get("set-cookie")?.split(";")[0] ?? "";
+      expect(cookie).toContain("campuspulse_tpo_session=");
+
+      const authorized = await tpoOverviewGet(
+        new Request("http://localhost/api/tpo/overview", {
+          headers: { Cookie: cookie },
+        })
+      );
+      expect(authorized.status).toBe(200);
+
+      const tampered = await tpoOverviewGet(
+        new Request("http://localhost/api/tpo/overview", {
+          headers: { Cookie: `${cookie}tampered` },
+        })
+      );
+      expect(tampered.status).toBe(401);
+    } finally {
+      if (previousPassword === undefined) delete process.env.TPO_ADMIN_PASSWORD;
+      else process.env.TPO_ADMIN_PASSWORD = previousPassword;
+    }
+  });
+
+  it("fails closed in production when the TPO password is missing", async () => {
+    const previousPassword = process.env.TPO_ADMIN_PASSWORD;
+    delete process.env.TPO_ADMIN_PASSWORD;
+
+    try {
+      const response = requireTpoAdmin(
+        new Request("http://localhost/api/tpo/overview"),
+        true
+      );
+      expect(response?.status).toBe(503);
+    } finally {
+      if (previousPassword === undefined) delete process.env.TPO_ADMIN_PASSWORD;
+      else process.env.TPO_ADMIN_PASSWORD = previousPassword;
+    }
+  });
+
+  it("uses the platform IP header and ignores caller-controlled forwarded chains", () => {
+    expect(
+      extractClientKey(
+        new Request("http://localhost", {
+          headers: {
+            "x-real-ip": "203.0.113.7",
+            "x-forwarded-for": "198.51.100.4, 10.0.0.2",
+          },
+        }),
+        "test"
+      )
+    ).toBe("test:203.0.113.7");
+
+    expect(
+      extractClientKey(
+        new Request("http://localhost", {
+          headers: { "x-forwarded-for": "198.51.100.4, 10.0.0.2" },
+        }),
+        "test"
+      )
+    ).toBe("test:local");
   });
 
   it("persists new drives and students in SQLite across requests", async () => {

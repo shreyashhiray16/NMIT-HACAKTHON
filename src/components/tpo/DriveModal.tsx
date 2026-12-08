@@ -4,6 +4,7 @@ import { AlertTriangle, X } from "lucide-react";
 import React from "react";
 import { BRANCH_OPTIONS } from "@/lib/data/constants";
 import { ROLE_LIST } from "@/lib/data/roles";
+import { useDialogFocus } from "@/lib/ui/useDialogFocus";
 import type { RoleId } from "@/lib/types";
 
 export interface DriveFormState {
@@ -54,12 +55,16 @@ export function DriveModal({
   onSubmit,
   onClose,
 }: DriveModalProps) {
+  const dialogRef = useDialogFocus<HTMLDivElement>();
+
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-drive-title"
+      tabIndex={-1}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

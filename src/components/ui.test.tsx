@@ -78,9 +78,7 @@ describe("UI Components SSR Rendering", () => {
     const tpoHtml = renderToStaticMarkup(
       React.createElement(StudentProvider, null, React.createElement(TpoCommandCenterPage))
     );
-    expect(tpoHtml).toContain("Add Drive");
-    expect(tpoHtml).toContain("Shortlist CSV");
-    expect(tpoHtml).toContain("Cohort CSV");
+    expect(tpoHtml).toContain("Checking TPO administrator access");
   });
 
   it("handles zero-max bar charts and neutralizes CSV formula prefixes safely", () => {

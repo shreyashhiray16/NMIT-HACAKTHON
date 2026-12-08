@@ -7,6 +7,7 @@ import {
   deletePlacementDrive,
   updatePlacementDrive,
 } from "@/lib/db/repository";
+import { requireTpoAdmin } from "@/lib/api/tpoAuth";
 
 export const runtime = "nodejs";
 
@@ -24,6 +25,9 @@ const DriveBodySchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const authError = requireTpoAdmin(req);
+  if (authError) return authError;
+
   const json = await parseJsonBody(req);
   if (!json.ok) return json.response;
 
@@ -48,6 +52,9 @@ const UpdateDriveSchema = DriveBodySchema.extend({
 });
 
 export async function PATCH(req: Request) {
+  const authError = requireTpoAdmin(req);
+  if (authError) return authError;
+
   const json = await parseJsonBody(req);
   if (!json.ok) return json.response;
 
@@ -72,6 +79,9 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const authError = requireTpoAdmin(req);
+  if (authError) return authError;
+
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id")?.trim();

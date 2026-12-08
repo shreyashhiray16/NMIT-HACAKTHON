@@ -377,6 +377,11 @@ export default function StudentWorkspacePage() {
               placeholder="Paste your resume sections (Skills, Projects, Experience)..."
               className="font-mono-metric w-full rounded-xl border border-[var(--slate-6)] bg-[var(--slate-2)] p-3 text-xs leading-relaxed text-[var(--slate-12)]"
             />
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--slate-11)]">
+              Your profile is saved in this browser. Analysis sends resume text to this service;
+              selecting Save to Cohort stores the profile and resume for authorized TPO review.
+              Use synthetic details for demos.
+            </p>
           </div>
 
           <div className="flex flex-wrap gap-2">

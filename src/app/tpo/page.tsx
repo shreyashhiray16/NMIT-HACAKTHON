@@ -4,7 +4,9 @@ import {
   AlertTriangle,
   Building2,
   Download,
+  KeyRound,
   Loader2,
+  LogOut,
   Plus,
   Search,
   TrendingUp,
@@ -34,11 +36,41 @@ export default function TpoCommandCenterPage() {
   const [candidatePage, setCandidatePage] = useState(1);
   const [rosterPage, setRosterPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [authStatus, setAuthStatus] = useState<{
+    configured: boolean;
+    authenticated: boolean;
+  } | null>(null);
+  const [authPassword, setAuthPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [submittingDrive, setSubmittingDrive] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
   const [showDriveModal, setShowDriveModal] = useState(false);
   const [driveForm, setDriveForm] = useState<DriveFormState>(EMPTY_DRIVE_FORM);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/tpo/auth");
+        const data = await res.json();
+        if (!active) return;
+        setAuthStatus({
+          configured: Boolean(data.configured),
+          authenticated: Boolean(data.authenticated),
+        });
+        setAuthError(data.error ?? null);
+      } catch {
+        if (!active) return;
+        setAuthStatus({ configured: true, authenticated: false });
+        setAuthError("Could not verify TPO administrator session. Please retry.");
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!showDriveModal) return;
@@ -50,6 +82,7 @@ export default function TpoCommandCenterPage() {
   }, [showDriveModal]);
 
   const loadOverview = useCallback(async () => {
+    if (!authStatus?.authenticated) return;
     setLoading(true);
     setErrorMsg(null);
     try {
@@ -76,7 +109,7 @@ export default function TpoCommandCenterPage() {
     } finally {
       setLoading(false);
     }
-  }, [branchFilter, selectedDriveId]);
+  }, [authStatus?.authenticated, branchFilter, selectedDriveId]);
 
   useEffect(() => {
     void loadOverview();
@@ -181,6 +214,49 @@ export default function TpoCommandCenterPage() {
     }
   };
 
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      const res = await fetch("/api/tpo/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: authPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAuthError(data.error || "Administrator sign-in failed.");
+        return;
+      }
+      setAuthPassword("");
+      setAuthStatus({ configured: true, authenticated: true });
+    } catch {
+      setAuthError("Network error while signing in.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      const res = await fetch("/api/tpo/auth", { method: "DELETE" });
+      if (!res.ok) {
+        setAuthError("Could not sign out. Please retry.");
+        return;
+      }
+      setAuthStatus({ configured: true, authenticated: false });
+      setOverview(null);
+      setDriveCandidates([]);
+    } catch {
+      setAuthError("Network error while signing out.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
   const exportCohortCsv = () => {
     if (!overview) return;
     downloadCsv(`campuspulse-cohort-${branchFilter.toLowerCase()}.csv`, [
@@ -260,6 +336,55 @@ export default function TpoCommandCenterPage() {
     rosterPage * PAGE_SIZE
   );
 
+  if (!authStatus) {
+    return (
+      <div role="status" className="surface-card rounded-2xl p-8 text-center text-sm text-[var(--slate-11)]">
+        {authError || "Checking TPO administrator access…"}
+      </div>
+    );
+  }
+
+  if (!authStatus.authenticated) {
+    return (
+      <section className="surface-card mx-auto max-w-md space-y-4 rounded-2xl p-6 sm:p-8">
+        <div className="flex items-center gap-3">
+          <KeyRound className="h-6 w-6 text-[var(--indigo-11)]" aria-hidden="true" />
+          <h1 className="text-xl font-bold text-[var(--slate-12)]">TPO Administrator Sign In</h1>
+        </div>
+        {authStatus.configured ? (
+          <form onSubmit={(e) => void handleLogin(e)} className="space-y-3">
+            <label htmlFor="tpo-admin-password" className="block text-sm font-medium text-[var(--slate-11)]">
+              Administrator password
+            </label>
+            <input
+              id="tpo-admin-password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={authPassword}
+              onChange={(e) => setAuthPassword(e.target.value)}
+              className="w-full rounded-lg border border-[var(--slate-6)] bg-[var(--slate-1)] px-3 py-2 text-sm text-[var(--slate-12)]"
+            />
+            {authError && <p role="alert" className="text-sm text-[var(--red-11)]">{authError}</p>}
+            <button
+              type="submit"
+              disabled={authBusy}
+              className="radix-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60"
+            >
+              {authBusy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              Sign In
+            </button>
+          </form>
+        ) : (
+          <div role="alert" className="space-y-2 text-sm text-[var(--red-11)]">
+            <p>{authError || "TPO administrator access is not configured for this deployment."}</p>
+            <p>Set a TPO_ADMIN_PASSWORD of at least 24 characters in the server environment.</p>
+          </div>
+        )}
+      </section>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -273,6 +398,17 @@ export default function TpoCommandCenterPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {authStatus.configured && (
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              disabled={authBusy}
+              className="radix-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-60"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span>Sign Out</span>
+            </button>
+          )}
           <select
             aria-label="Filter cohort by branch"
             value={branchFilter}
